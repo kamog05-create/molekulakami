@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Молекулалық алдын алу</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab instrument - you move the dial, the embryo answers
+   IDEA: an ultrasound console next to Moore's sensitivity chart
+   PICTURE: the embryo morphing across 40 weeks, organs lighting up
+   COLOUR: cobalt #1e4be0 on bone white, rose #d61f69 only where damage happens
+   LAYOUT: console left, chart right; one full-width dark stage for the tube */
+:root{color-scheme:light dark;
+ --bg:light-dark(#f4f6fb,#090c16);--card:light-dark(#fff,#111626);
+ --ink:light-dark(#0f1420,#e9edf7);--dim:light-dark(#54607a,#98a3bd);
+ --line:light-dark(#d9dfee,#222941);--zone:light-dark(#e9eefc,#121a2e);
+ --blue:light-dark(#1e4be0,#6b90ff);--rose:light-dark(#d61f69,#ff6a99);
+ --teal:light-dark(#0b7d6e,#2ec9b4);--amb:light-dark(#8a5a00,#e0a33a);
+ --tissue:light-dark(#f3d9e2,#3a2430);--tissue2:light-dark(#e8b9c9,#53303f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.rb{font-family:Rubik,Inter,sans-serif}
+.band{padding:clamp(24px,3.2vw,52px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+html{scroll-padding-top:66px;scroll-behavior:smooth}
+.strip{background:var(--blue);color:#fff;padding:13px max(4vw,16px)}
+.strip .wrap{display:flex;gap:14px;align-items:baseline;flex-wrap:wrap}
+.strip b{font-family:Rubik;font-size:15px}.strip span{font-size:13px;opacity:.85}
+h1{font-size:clamp(28px,3.8vw,46px);line-height:1.05;margin:0 0 12px;text-wrap:balance;max-width:22ch}
+h2{font-size:clamp(21px,2.3vw,29px);margin:0 0 8px;line-height:1.15}
+h3{font-size:17px;margin:0 0 6px;font-family:Rubik;font-weight:600}
+.lead{font-size:17px;color:var(--dim);margin:0;max-width:64ch}
+.kicker{font-family:Rubik;font-size:12.5px;color:var(--blue);margin:0 0 7px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,1.6vw,20px)}
+.note{font-size:12.5px;color:var(--dim)}
+.nav{display:flex;gap:7px;overflow-x:auto;padding:9px max(4vw,16px);position:sticky;top:0;background:var(--bg);z-index:9;border-bottom:1px solid var(--line)}
+.nav a{flex:none;font:600 12.5px/1 Rubik;color:var(--dim);text-decoration:none;padding:9px 12px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.nav a:hover{color:var(--blue);border-color:var(--blue)}
+
+/* ---------- module 1 : console ---------- */
+.console{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:clamp(14px,1.8vw,26px);align-items:stretch}
+.stage{position:relative;background:var(--zone);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-height:330px}
+.stage svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+.stage .halo{fill:var(--blue)}
+#emb .t{fill:var(--tissue);stroke:var(--tissue2)}
+#emb .t2{fill:var(--tissue2)}
+#emb .limb{stroke:var(--tissue2);fill:none;stroke-linecap:round}
+#emb .rs{fill:var(--rose)}
+#emb .grv{stroke:var(--blue);fill:none;stroke-linecap:round;opacity:.6}
+#emb .grv2{stroke:var(--card);fill:none;stroke-linecap:round;opacity:.9}
+#emb .grvt{stroke:var(--tissue2);fill:none;stroke-linecap:round;opacity:.7}
+#emb .lbl-b{fill:var(--blue)}
+#emb .lbl-r{fill:var(--rose)}
+.stg{opacity:0;transition:opacity .55s ease}
+.stg.on{opacity:1}
+.wkbadge{position:absolute;left:14px;top:12px;z-index:2}
+.wkbadge .w{font-family:Rubik;font-weight:700;font-size:clamp(30px,3.4vw,44px);line-height:1;color:var(--blue)}
+.wkbadge .l{font-size:12px;color:var(--dim);margin-top:2px}
+.sizelab{position:absolute;right:14px;bottom:12px;z-index:2;text-align:right}
+.sizelab .s{font-family:Rubik;font-weight:600;font-size:19px}
+.sizelab .l{font-size:11.5px;color:var(--dim)}
+.phase{position:absolute;left:14px;bottom:12px;z-index:2;font-family:Rubik;font-weight:600;font-size:12.5px;padding:5px 11px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.slider{margin-top:14px}
+.slider input[type=range]{width:100%;height:44px;accent-color:#1e4be0;cursor:pointer}
+.ticks{display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);font-family:Rubik;margin-top:-4px}
+.pbtn{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.pbtn button{font:600 13px/1 Rubik;min-height:44px;padding:0 15px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.pbtn button:hover{border-color:var(--blue);color:var(--blue)}
+.pbtn button.go{background:var(--blue);border-color:var(--blue);color:#fff}
+.pbtn button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+
+/* Moore chart */
+.chart{position:relative;padding-top:4px}
+.crow{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;align-items:center;margin-bottom:7px}
+.crow .nm{font-size:13px;font-family:Rubik;font-weight:500;color:var(--dim);transition:color .25s}
+.crow.live .nm{color:var(--ink)}
+.track{position:relative;height:22px;background:var(--zone);border-radius:6px;overflow:hidden}
+.seg{position:absolute;top:0;bottom:0;border-radius:6px;transition:filter .25s,opacity .25s}
+.seg.hi{background:var(--blue);opacity:.42}
+.seg.lo{background:var(--blue);opacity:.15}
+.crow.live .seg.hi{opacity:.95;filter:saturate(1.2)}
+.crow.live .seg.lo{opacity:.3}
+.crow.lethal .seg.hi{background:var(--rose)}
+.head{position:absolute;top:0;bottom:0;width:2px;background:var(--rose);z-index:3;transition:left .12s linear}
+.headwrap{position:absolute;left:130px;right:0;top:0;bottom:26px;pointer-events:none}
+.axis{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;margin-top:4px}
+.axlab{position:relative;height:18px}
+.axlab span{position:absolute;transform:translateX(-50%);font-size:11px;color:var(--dim);font-family:Rubik}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:12px;color:var(--dim)}
+.legend i{display:inline-block;width:22px;height:9px;border-radius:3px;vertical-align:-1px;margin-right:6px}
+.todo{margin-top:14px;border-left:4px solid var(--blue);padding:2px 0 2px 14px}
+.todo .t{font-family:Rubik;font-weight:600;font-size:15.5px;margin:0 0 4px}
+.todo p{margin:0;font-size:14.5px;color:var(--dim)}
+.todo.warn{border-color:var(--rose)}
+
+/* ---------- module 2 : tube ---------- */
+.darkband{background:#0d1324;color:#e9edf7;border-radius:0}
+.darkband .lead,.darkband .note{color:#97a3c2}
+.darkband h2{color:#fff}
+.darkband .kicker{color:#8fb0ff}
+.tube{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:clamp(14px,1.8vw,26px);align-items:start}
+.tubestage{position:relative;background:#121a30;border:1px solid #243154;border-radius:14px;min-height:330px;overflow:hidden}
+.tubestage svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+.dayb{position:absolute;left:14px;top:12px;font-family:Rubik;font-weight:700;font-size:26px;color:#8fb0ff;z-index:2}
+.dayb span{display:block;font-size:11.5px;font-weight:500;color:#7a88ab}
+.outcome{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:3;font-family:Rubik;font-weight:600;font-size:14px;padding:8px 16px;border-radius:22px;opacity:0;transition:opacity .4s;white-space:nowrap;max-width:92%;text-align:center}
+.outcome.show{opacity:1}
+.outcome.ok{background:rgba(46,201,180,.16);color:#6ee7d2;border:1px solid rgba(46,201,180,.45)}
+.outcome.bad{background:rgba(255,106,153,.14);color:#ff9ab8;border:1px solid rgba(255,106,153,.45)}
+.sw{display:flex;gap:8px;margin-bottom:14px}
+.sw button{flex:1;font:600 13.5px/1.2 Rubik;min-height:48px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.darkband .sw button{border-color:#2b3a62;background:#131c33;color:#cfd9f2}
+.sw button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.sw button:focus-visible{outline:2px solid #6b90ff;outline-offset:2px}
+.tubeinfo{background:#121a30;border:1px solid #243154;border-radius:14px;padding:16px}
+.tubeinfo h3{color:#fff}
+.tubeinfo p{font-size:14.5px;color:#9fabca;margin:0 0 10px}
+.tubeinfo .mech{background:#0d1426;border-radius:9px;padding:11px 13px;font-size:13.5px;color:#b9c5e2;margin-bottom:11px}
+.tubeinfo .mech b{color:#fff;font-family:Rubik}
+
+/* ---------- module 3 : game ---------- */
+.game{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.72fr);gap:clamp(14px,1.8vw,26px);align-items:start}
+.deck{position:relative;min-height:240px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 10px 28px light-dark(rgba(16,23,42,.09),rgba(0,0,0,.4));transition:transform .4s cubic-bezier(.3,.8,.3,1),opacity .4s}
+.gcard .ic{width:52px;height:52px;border-radius:13px;background:var(--zone);display:grid;place-items:center;margin-bottom:13px}
+.gcard .nm{font-family:Rubik;font-weight:700;font-size:clamp(20px,2.3vw,27px);margin:0 0 6px;line-height:1.15}
+.gcard .sm{font-size:14.5px;color:var(--dim);margin:0}
+.gcard.fly{transform:translateY(-28px) scale(.94);opacity:0}
+.zones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:14px}
+.zones button{font:600 13.5px/1.2 Rubik;min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:6px 8px}
+.zones button:hover{transform:translateY(-2px)}
+.zones button{transition:transform .18s,border-color .18s}
+.zones button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.zones button.z1:hover{border-color:var(--rose)}
+.zones button.z2:hover{border-color:var(--amb)}
+.zones button.z3:hover{border-color:var(--teal)}
+.fb{border-radius:14px;padding:16px;border:1px solid var(--line);background:var(--card);min-height:240px}
+.fb .tag{font-family:Rubik;font-weight:700;font-size:14px;margin:0 0 8px}
+.fb .tag.ok{color:var(--teal)}.fb .tag.no{color:var(--rose)}
+.fb .ans{font-family:Rubik;font-weight:600;font-size:16.5px;margin:0 0 9px}
+.fb p{font-size:14.5px;color:var(--dim);margin:0 0 9px}
+.fb .idle{font-size:14.5px;color:var(--dim)}
+.prog{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.prog .bar{flex:1;height:7px;border-radius:4px;background:var(--zone);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--blue);border-radius:4px;transition:width .35s}
+.prog .sc{font-family:Rubik;font-weight:600;font-size:13px;white-space:nowrap}
+.tally{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.chip{font-family:Rubik;font-size:11.5px;font-weight:600;padding:5px 10px;border-radius:18px;border:1px solid var(--line);color:var(--dim)}
+.chip.ok{border-color:var(--teal);color:var(--teal)}
+.chip.no{border-color:var(--rose);color:var(--rose)}
+/* teratogen overlay on the Moore chart */
+.tsel{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tsel button{font:600 12px/1 Rubik;min-height:40px;padding:0 11px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--dim);cursor:pointer}
+.tsel button[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#fff}
+.tsel button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.tz{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--rose) 15%,transparent);border-left:2px dashed var(--rose);border-right:2px dashed var(--rose);z-index:2;display:none}
+.tz.on{display:block}
+.tverd{font-size:13.5px;margin:12px 0 0;padding:10px 13px;border-radius:10px;background:var(--zone)}
+.tverd b{font-family:Rubik}
+.tverd.hit{background:color-mix(in srgb,var(--rose) 13%,transparent)}
+/* methylation + cfDNA stages */
+.mgrid path{stroke:var(--line);stroke-width:1;fill:none;opacity:.7}
+.mpool{fill:var(--card);stroke:var(--blue);stroke-width:2}
+.mlab-b{fill:var(--blue)}.mlab-d{fill:var(--dim)}
+.marrow{stroke:var(--blue);stroke-width:2;fill:none;stroke-dasharray:5 5;opacity:.6}
+.menz{fill:var(--blue)}.menzt{fill:#fff}
+.msam{fill:var(--teal)}
+.mstrand{stroke:var(--tissue2);stroke-width:5;stroke-linecap:round;fill:none}
+.mrung path{stroke:var(--tissue2);stroke-width:2;opacity:.6}
+.mcpg{fill:var(--card);stroke:var(--blue);stroke-width:2.5}
+.mcpg.me{fill:var(--teal);stroke:var(--teal)}
+.mmeth{fill:var(--teal)}
+.mpd{fill:var(--teal);opacity:.75}
+.cbin{fill:var(--card);stroke:var(--line);stroke-width:2}
+.cbin.hi{stroke:var(--blue);stroke-width:2.5}
+.cbinv{fill:var(--dim)}.cbinv.hi{fill:var(--blue)}
+.cread{fill:var(--dim);opacity:.55}
+.cread.hi{fill:var(--blue);opacity:.9}
+.msvg,.csvg{position:relative;background:var(--zone);border:1px solid var(--line);border-radius:14px;min-height:300px;overflow:hidden}
+.msvg svg,.csvg svg{display:block;width:100%;height:100%;position:absolute;inset:0}
+.mx{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:clamp(14px,1.8vw,26px);align-items:start}
+.readout{display:grid;gap:9px;margin-top:14px}
+.ro{display:grid;grid-template-columns:1fr auto;gap:3px 10px;align-items:baseline}
+.ro .k{font-size:13.5px;color:var(--dim)}
+.ro .v{font-family:Rubik;font-weight:600;font-size:15px;text-align:right;white-space:nowrap}
+.ro .bar{grid-column:1/-1;height:7px;border-radius:4px;background:var(--zone);overflow:hidden}
+.ro .bar i{display:block;height:100%;border-radius:4px;background:var(--blue);transition:width .3s}
+.ro .bar i.bad{background:var(--rose)}.ro .bar i.good{background:var(--teal)}
+.zmeter{position:relative;height:30px;border-radius:8px;background:var(--zone);overflow:hidden;margin-top:4px}
+.zmeter i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);opacity:.75;transition:width .3s}
+.zmeter i.bad{background:var(--rose)}
+.zmeter .thr{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);left:30%}
+.zmeter .thrl{position:absolute;top:5px;left:calc(30% + 7px);font:600 11px/1 Rubik;color:var(--ink)}
+.gstate{margin-top:13px;padding:12px 14px;border-radius:11px;font-size:14px;border:1px solid var(--line)}
+.gstate.ok{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 10%,transparent)}
+.gstate.bad{border-color:var(--rose);background:color-mix(in srgb,var(--rose) 9%,transparent)}
+.gstate b{font-family:Rubik}
+footer{border-top:1px solid var(--line);font-size:12.5px;color:var(--dim)}
+@media(max-width:860px){.console,.tube,.game{grid-template-columns:minmax(0,1fr)}
+.headwrap{left:130px}}
+@media(max-width:600px){.crow{grid-template-columns:92px minmax(0,1fr);gap:9px}
+.axis{grid-template-columns:92px minmax(0,1fr);gap:9px}.headwrap{left:101px}
+.crow .nm{font-size:12px}.zones{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="strip"><div class="wrap">
+<b>Молекулалық биология · интерактивті модуль</b>
+<span>Дамудың туа біткен ақаулықтарын заманауи алдын алу қағидалары</span>
+</div></div>
+
+<nav class="nav"><div class="wrap" style="display:flex;gap:7px">
+ <a href="#weeks">1 · Апталар слайдері</a>
+ <a href="#tube">2 · Нерв түтігі</a>
+ <a href="#methyl">3 · ДНҚ метилдену</a>
+ <a href="#cfdna">4 · cfDNA санағышы</a>
+ <a href="#game">5 · Тератоген детектор</a>
+</div></nav>
+
+<div class="band wrap" style="padding-bottom:6px">
+<h1>Дөңгелекті жылжытыңыз - эмбрион жауап береді</h1>
+<p class="lead">Үш интерактивті модуль: қай аптада қай мүше қалыптасады, нерв түтігі қалай жабылады және фолат жоқта не болады, қай фактор шынымен тератоген.</p>
+</div>
+
+<!-- ===== MODULE 1 ===== -->
+<section class="band wrap" id="weeks" style="padding-top:18px">
+<p class="kicker">Модуль 1</p>
+<h2>Апталар слайдері және сезімтал кезеңдер</h2>
+<p class="lead" style="margin-bottom:18px">Мур кестесі: қою жолақ - құрылымдық ақау қалыптасатын кезең, ашық жолақ - қызметтік бұзылыс кезеңі. Қызыл сызық сіз таңдаған аптаны көрсетеді.</p>
+
+<div class="console">
+ <div>
+  <div class="stage" id="stage">
+   <div class="wkbadge"><div class="w" id="wkNum">4</div><div class="l" id="wkLab">апта</div></div>
+   <div class="phase" id="phase">Эмбриондық кезең</div>
+   <div class="sizelab"><div class="s" id="szVal">4 мм</div><div class="l">ұзындығы (шамалас)</div></div>
+   <svg viewBox="0 0 320 300" aria-label="Эмбрионның даму сатылары">
+    <defs>
+     <radialGradient id="gl" cx="38%" cy="32%" r="72%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+     </radialGradient>
+     <filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>
+    </defs>
+    <ellipse cx="160" cy="152" rx="112" ry="100" class="halo" opacity=".06" filter="url(#soft)"/>
+    <g id="emb" transform="translate(160 152)">
+     <!-- 1: zygote / blastocyst -->
+     <g class="stg" id="s1">
+      <circle r="52" class="t" stroke-width="2.5"/>
+      <circle r="52" fill="url(#gl)"/>
+      <circle cx="-14" cy="-10" r="17" class="t2" opacity=".75"/>
+      <circle cx="14" cy="6" r="13" class="t2" opacity=".55"/>
+      <circle cx="-6" cy="22" r="10" class="t2" opacity=".45"/>
+     </g>
+     <!-- 2: bilaminar / trilaminar disc -->
+     <g class="stg" id="s2">
+      <ellipse rx="62" ry="40" class="t" stroke-width="2.5"/>
+      <ellipse rx="62" ry="40" fill="url(#gl)"/>
+      <path d="M-46 -4 H46" class="grv" stroke-width="5"/>
+      <path d="M-46 10 H46" class="grvt" stroke-width="4"/>
+     </g>
+     <!-- 3: neural groove + somites -->
+     <g class="stg" id="s3">
+      <path d="M0 -70 C34 -58 40 -14 36 24 C33 54 18 70 0 72 C-18 70 -33 54 -36 24 C-40 -14 -34 -58 0 -70 Z" class="t" stroke-width="2.5"/>
+      <path d="M0 -62 V64" class="grv" stroke-width="7"/>
+      <path d="M0 -62 V64" class="grv2" stroke-width="2.6"/>
+      <g class="t2" opacity=".8">
+       <circle cx="-16" cy="-34" r="6"/><circle cx="16" cy="-34" r="6"/>
+       <circle cx="-16" cy="-14" r="6"/><circle cx="16" cy="-14" r="6"/>
+       <circle cx="-16" cy="6" r="6"/><circle cx="16" cy="6" r="6"/>
+       <circle cx="-15" cy="26" r="5.5"/><circle cx="15" cy="26" r="5.5"/>
+      </g>
+      <text y="-78" text-anchor="middle" font-family="Rubik" font-size="12" font-weight="600" class="lbl-b">нерв жүлгесі</text>
+     </g>
+     <!-- 4: C-shaped embryo, limb buds -->
+     <g class="stg" id="s4">
+      <path d="M-6 -66 C30 -70 54 -44 52 -14 C50 14 28 28 6 34 C-14 40 -26 54 -22 70 C-40 66 -50 48 -46 28 C-42 4 -24 -8 -12 -22 C-4 -32 -8 -52 -6 -66 Z" class="t" stroke-width="2.5"/>
+      <circle cx="18" cy="-42" r="26" class="t" stroke-width="2.5"/>
+      <circle cx="28" cy="-44" r="5.5" class="t2"/>
+      <ellipse cx="-2" cy="2" rx="13" ry="11" class="rs" opacity=".5"/>
+      <circle cx="-26" cy="-10" r="8" class="t2" opacity=".7"/>
+      <circle cx="-34" cy="34" r="7" class="t2" opacity=".7"/>
+      <text x="4" y="-78" text-anchor="middle" font-family="Rubik" font-size="12" font-weight="600" class="lbl-r">жүрек</text>
+     </g>
+     <!-- 5: recognizable embryo -->
+     <g class="stg" id="s5">
+      <circle cx="10" cy="-44" r="32" class="t" stroke-width="2.5"/>
+      <path d="M-14 -20 C16 -22 34 -2 32 26 C30 50 14 66 -6 68 C-24 70 -34 56 -32 36 C-30 10 -26 -6 -14 -20 Z" class="t" stroke-width="2.5"/>
+      <circle cx="24" cy="-48" r="6" class="t2"/>
+      <path d="M26 -30 q8 4 1 9" class="limb" stroke-width="2.4"/>
+      <path d="M28 4 q24 6 28 26" class="limb" stroke-width="9"/>
+      <path d="M-28 10 q-24 8 -26 28" class="limb" stroke-width="9"/>
+      <path d="M8 60 q10 20 2 34" class="limb" stroke-width="10"/>
+      <path d="M-14 62 q-12 18 -4 32" class="limb" stroke-width="10"/>
+      <ellipse cx="2" cy="6" rx="11" ry="9" class="rs" opacity=".45"/>
+     </g>
+     <!-- 6: fetus -->
+     <g class="stg" id="s6">
+      <circle cx="14" cy="-48" r="30" class="t" stroke-width="2.5"/>
+      <path d="M-10 -24 C20 -26 36 -4 34 24 C32 52 12 70 -10 72 C-30 74 -40 58 -38 36 C-36 8 -24 -8 -10 -24 Z" class="t" stroke-width="2.5"/>
+      <circle cx="27" cy="-52" r="5" class="t2"/>
+      <path d="M30 -36 q7 3 1 8" class="limb" stroke-width="2.2"/>
+      <path d="M30 0 q26 10 26 32 q0 10 -8 12" class="limb" stroke-width="10"/>
+      <path d="M-32 6 q-24 12 -22 34 q1 10 9 11" class="limb" stroke-width="10"/>
+      <path d="M8 64 q14 22 4 38 q-2 6 -9 5" class="limb" stroke-width="11"/>
+      <path d="M-18 64 q-14 20 -6 36 q2 6 9 4" class="limb" stroke-width="11"/>
+      <ellipse cx="4" cy="4" rx="10" ry="8" class="rs" opacity=".4"/>
+     </g>
+    </g>
+   </svg>
+  </div>
+  <div class="slider">
+   <input type="range" id="wk" min="0" max="40" step="1" value="4" aria-label="Жүктілік аптасы">
+   <div class="ticks"><span>0</span><span>8</span><span>16</span><span>24</span><span>32</span><span>40</span></div>
+  </div>
+  <div class="pbtn">
+   <button id="play" class="go">▶ Автоматты түрде жүргізу</button>
+   <button data-go="4">4 апта</button><button data-go="8">8 апта</button><button data-go="12">12 апта</button><button data-go="20">20 апта</button>
+  </div>
+ </div>
+
+ <div class="card">
+  <label class="lb" style="margin-bottom:9px">Тератогенді таңдаңыз - оның қауіпті терезесі кестеде белгіленеді</label>
+  <div class="tsel" id="tsel"></div>
+  <div class="chart" id="chart"></div>
+  <div class="axis"><div></div><div class="axlab" id="axlab"></div></div>
+  <div class="legend">
+   <span><i style="background:var(--blue);opacity:.9"></i>Құрылымдық ақау қалыптасады</span>
+   <span><i style="background:var(--blue);opacity:.22"></i>Қызметтік бұзылыс</span>
+   <span><i style="background:var(--rose)"></i>Өлім немесе зақымсыз даму</span>
+  </div>
+  <p class="note" style="margin-top:8px">Шкала біркелкі емес: 0-10 апта кеңейтілген, себебі барлық құрылымдық даму сол аралықта.</p>
+  <div class="todo" id="todo"></div>
+ </div>
+</div>
+</section>
+
+<!-- ===== MODULE 2 ===== -->
+<section class="band darkband" id="tube">
+<div class="wrap">
+<p class="kicker">Модуль 2</p>
+<h2>Нерв түтігінің жабылуы</h2>
+<p class="lead" style="margin-bottom:18px">Көлденең кесінді. 17-ші күннен 28-ші күнге дейінгі жабылуды қараңыз, содан кейін фолатты өшіріп, сол анимацияны қайта жүргізіңіз.</p>
+
+<div class="tube">
+ <div>
+  <div class="tubestage" id="tubeStage">
+   <div class="dayb"><span id="tbPhase">нерв пластинкасы</span><span id="tbDay" style="font-size:26px;font-weight:700;color:#8fb0ff">17 күн</span></div>
+   <svg viewBox="0 0 420 300" aria-label="Нерв түтігінің жабылу анимациясы">
+    <defs><linearGradient id="amn" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0" stop-color="#1b2744"/><stop offset="1" stop-color="#121a30"/></linearGradient>
+     <linearGradient id="plg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b90ff"/><stop offset="1" stop-color="#3f63c4"/></linearGradient></defs>
+    <rect width="420" height="300" fill="url(#amn)"/>
+    <g stroke="#1e2a49" stroke-width="1">
+     <path d="M0 60H420M0 120H420M0 180H420M0 240H420"/>
+     <path d="M60 0V300M120 0V300M180 0V300M240 0V300M300 0V300M360 0V300"/>
+    </g>
+    <path d="M52 248 H368" stroke="#3a4b76" stroke-width="6" stroke-linecap="round"/>
+    <text x="378" y="266" text-anchor="end" font-family="Rubik" font-size="11" fill="#6f7da0">эндодерма</text>
+    <ellipse cx="210" cy="226" rx="26" ry="11" fill="#2f4473" stroke="#45608f" stroke-width="2"/>
+    <text x="210" y="213" text-anchor="middle" font-family="Rubik" font-size="11" fill="#8392b6">хорда</text>
+    <path id="plate" d="" fill="none" stroke="url(#plg)" stroke-width="17" stroke-linecap="round"/>
+    <circle id="tipL" cx="90" cy="190" r="6.5" fill="#cfe0ff"/>
+    <circle id="tipR" cx="330" cy="190" r="6.5" fill="#cfe0ff"/>
+    <text id="gapLab" x="210" y="56" text-anchor="middle" font-family="Rubik" font-size="13" font-weight="600" fill="#ff9ab8" opacity="0">жабылмаған саңылау</text>
+    <path id="gapArrow" d="" stroke="#ff9ab8" stroke-width="2" opacity="0" stroke-linecap="round"/>
+   </svg>
+   <div class="outcome" id="tbOut"></div>
+  </div>
+  <div class="pbtn" style="margin-top:12px">
+   <button id="tbPlay" class="go">▶ Анимацияны жүргізу</button>
+   <button id="tbReset">Басына қайтару</button>
+  </div>
+ </div>
+
+ <div>
+  <div class="sw" id="folSw" role="group" aria-label="Фолат режимі">
+   <button data-v="1" aria-pressed="true">Фолат бар</button>
+   <button data-v="0" aria-pressed="false">Фолат жоқ</button>
+  </div>
+  <div class="tubeinfo" id="tbInfo"></div>
+ </div>
+</div>
+</div>
+</section>
+
+<!-- ===== MODULE 3 ===== -->
+<!-- ===== MODULE 3 : methylation ===== -->
+<section class="band wrap" id="methyl">
+<p class="kicker">Модуль 3</p>
+<h2>ДНҚ метилдену: метил тобы қайдан келеді</h2>
+<p class="lead" style="margin-bottom:18px">Фолат циклінің соңғы өнімі - SAM. Ол ДНҚ метилтрансферазасына (DNMT) метил тобын береді, фермент оны CpG аралдарына жапсырады. Метил таңбалары гендердің қай кезде қосылатынын шешеді. Фолатты өшіріп, не болатынын қараңыз.</p>
+
+<div class="mx">
+ <div>
+  <div class="msvg" id="mStage">
+   <svg viewBox="0 0 440 300" aria-label="DNMT ферментінің CpG аралдарын метилдеу анимациясы">
+    <g class="mgrid"><path d="M0 75H440M0 150H440M0 225H440"/><path d="M110 0V300M220 0V300M330 0V300"/></g>
+    <rect x="18" y="26" width="120" height="58" rx="12" class="mpool"/>
+    <text x="78" y="50" text-anchor="middle" class="mlab-b" font-size="12.5" font-weight="600">SAM қоры</text>
+    <text x="78" y="70" text-anchor="middle" class="mlab-d" font-size="11">метил доноры</text>
+    <g id="mPoolDots"></g>
+    <text x="156" y="60" class="mlab-d" font-size="11">фолат → SAM</text>
+    <path d="M152 70 C190 86 200 110 200 128" class="marrow"/>
+    <g id="mDnmt" transform="translate(96 150)">
+     <rect x="-28" y="-22" width="56" height="40" rx="11" class="menz"/>
+     <text y="4" text-anchor="middle" class="menzt" font-size="13" font-weight="700">DNMT</text>
+    </g>
+    <circle id="mSam" cx="78" cy="56" r="7" class="msam" opacity="0"/>
+    <g class="mdna">
+     <path d="M60 212 H410" class="mstrand"/>
+     <path d="M60 252 H410" class="mstrand"/>
+     <g class="mrung" id="mRungs"></g>
+    </g>
+    <g id="mSites"></g>
+    <text x="60" y="283" class="mlab-d" font-size="11">ДНҚ: CpG аралдары - метил таңбасы қойылатын орындар</text>
+   </svg>
+  </div>
+  <div class="pbtn" style="margin-top:12px">
+   <button id="mPlay" class="go">▶ Метилдеуді жүргізу</button>
+   <button id="mReset">Басына қайтару</button>
+  </div>
+  <div class="sw" id="mFol" role="group" aria-label="Фолат режимі" style="margin-top:12px">
+   <button data-v="1" aria-pressed="true">Фолат бар</button>
+   <button data-v="0" aria-pressed="false">Фолат жоқ</button>
+  </div>
+ </div>
+
+ <div>
+  <div class="card">
+   <h3>Көрсеткіштер</h3>
+   <div class="readout">
+    <div class="ro"><span class="k">SAM қоры</span><span class="v" id="mSamVal">100%</span>
+     <div class="bar"><i id="mSamBar" style="width:100%"></i></div></div>
+    <div class="ro"><span class="k">Метилденген CpG</span><span class="v" id="mCpgVal">0 / 6</span>
+     <div class="bar"><i id="mCpgBar" style="width:0%"></i></div></div>
+   </div>
+   <div class="gstate" id="mGene"></div>
+  </div>
+  <div class="card" id="mInfo" style="margin-top:14px"></div>
+ </div>
+</div>
+</section>
+
+<!-- ===== MODULE 4 : cfDNA counter ===== -->
+<section class="band wrap" id="cfdna">
+<p class="kicker">Модуль 4</p>
+<h2>cfDNA санағышы: артық хромосоманы қалай табады</h2>
+<p class="lead" style="margin-bottom:18px">Ана плазмасындағы ДНҚ үзіктері секвенирленіп, қай хромосомадан шыққаны анықталады. Трисомияда 21-хромосомадан шыққан үзіктердің үлесі шамалы артады. Сол шамалы айырмашылықты көру үшін миллиондаған оқу керек - төменде осы процесс жүреді.</p>
+
+<div class="mx">
+ <div>
+  <div class="csvg" id="cStage">
+   <svg viewBox="0 0 440 300" aria-label="Секвенирлеу оқуларының хромосома қоржындарына бөлінуі">
+    <g class="mgrid"><path d="M0 70H440M0 140H440"/><path d="M110 0V300M220 0V300M330 0V300"/></g>
+    <g id="cReads"></g>
+    <rect x="30" y="214" width="250" height="56" rx="11" class="cbin"/>
+    <text x="155" y="238" text-anchor="middle" class="mlab-d" font-size="12">басқа хромосомалар</text>
+    <text x="155" y="258" text-anchor="middle" class="cbinv" id="cOtherN" font-size="13" font-weight="700">0</text>
+    <rect x="296" y="214" width="114" height="56" rx="11" class="cbin hi"/>
+    <text x="353" y="238" text-anchor="middle" class="mlab-b" font-size="12" font-weight="600">21-хромосома</text>
+    <text x="353" y="258" text-anchor="middle" class="cbinv hi" id="c21N" font-size="13" font-weight="700">0</text>
+    <text x="30" y="290" class="mlab-d" font-size="11">Әр нүкте - плазмадан оқылған бір ДНҚ үзігі</text>
+   </svg>
+  </div>
+  <div class="pbtn" style="margin-top:12px">
+   <button id="cPlay" class="go">▶ Секвенирлеуді жүргізу</button>
+   <button id="cReset">Басына қайтару</button>
+  </div>
+ </div>
+
+ <div>
+  <div class="card">
+   <label class="lb">Эмбрионның кариотипі</label>
+   <div class="seg" id="cKt" style="margin-bottom:14px">
+    <button data-v="0" aria-pressed="true">46,XX / 46,XY</button><button data-v="1">Трисомия 21</button></div>
+   <label class="lb">Фетальды фракция</label>
+   <div class="seg" id="cFf">
+    <button data-v="4">4%</button><button data-v="8">8%</button><button data-v="12" aria-pressed="true">12%</button></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+   <div class="readout">
+    <div class="ro"><span class="k">Оқылған үзік</span><span class="v" id="cN">0</span>
+     <div class="bar"><i id="cNBar" style="width:0%"></i></div></div>
+    <div class="ro"><span class="k">21-хр. үлесі (күтілген 1,30%)</span><span class="v" id="cP">—</span></div>
+   </div>
+   <p class="note" style="margin:12px 0 4px">z-балл - өлшенген үлестің күтілгеннен қанша стандарттық ауытқуға асқаны. Шекті мән 3.</p>
+   <div class="zmeter"><i id="cZBar" style="width:0%"></i><div class="thr"></div><div class="thrl">z = 3</div></div>
+   <div class="gstate" id="cVerd" style="margin-top:12px"></div>
+  </div>
+  <div class="card" id="cInfo" style="margin-top:14px"></div>
+ </div>
+</div>
+</section>
+
+<section class="band wrap" id="game">
+<p class="kicker">Модуль 5</p>
+<h2>Тератоген детектор</h2>
+<p class="lead" style="margin-bottom:18px">Әр карточканы үш топтың біріне жіберіңіз. Жауаптан кейін механизмі мен тактикасы шығады.</p>
+
+<div class="game">
+ <div>
+  <div class="prog">
+   <div class="bar"><i id="gBar" style="width:0%"></i></div>
+   <div class="sc" id="gScore">0 / 10</div>
+  </div>
+  <div class="deck" id="deck"></div>
+  <div class="zones" id="zones">
+   <button class="z1" data-z="1">Қауіпті<br><span style="font-weight:400;font-size:11.5px">дәлелденген тератоген</span></button>
+   <button class="z2" data-z="2">Шартты<br><span style="font-weight:400;font-size:11.5px">мерзімге немесе дозаға қарай</span></button>
+   <button class="z3" data-z="3">Қауіпсіз<br><span style="font-weight:400;font-size:11.5px">жүктілікте қолдануға болады</span></button>
+  </div>
+  <div class="tally" id="tally"></div>
+ </div>
+ <div class="fb" id="fb"><p class="idle">Карточканы сұрыптағаннан кейін түсіндірме осы жерде шығады.</p></div>
+</div>
+</section>
+
+<footer class="band"><div class="wrap">
+<p style="margin:0">Молекулалық биология пәніне арналған интерактивті оқу модулі. Мерзімдер мен дозалар оқу мақсатында келтірілген; нақты пациентте шешім дәрігерде қалады.</p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ========== MODULE 1 ========== */
+const pos=w=>w<=10?w/10*70:70+(w-10)/30*30;
+const rows=[
+ {nm:'Бөліну, имплантация',hi:[0,2],lo:null,lethal:true},
+ {nm:'ОЖЖ',hi:[3,6],lo:[6,40]},
+ {nm:'Жүрек',hi:[3.5,6.5],lo:[6.5,9]},
+ {nm:'Қол',hi:[4.5,7],lo:[7,8]},
+ {nm:'Аяқ',hi:[4.5,7.5],lo:[7.5,8.5]},
+ {nm:'Көз',hi:[4.5,8.5],lo:[8.5,40]},
+ {nm:'Құлақ',hi:[4.5,9],lo:[9,20]},
+ {nm:'Таңдай',hi:[6.5,9],lo:[9,12]},
+ {nm:'Тіс',hi:[6.5,8],lo:[8,16]},
+ {nm:'Сыртқы жыныс мүшелері',hi:[7,9],lo:[9,40]}
+];
+$('#chart').innerHTML=rows.map((r,i)=>{
+ const hi=`<div class="seg hi" style="left:${pos(r.hi[0])}%;width:${pos(r.hi[1])-pos(r.hi[0])}%"></div>`;
+ const lo=r.lo?`<div class="seg lo" style="left:${pos(r.lo[0])}%;width:${pos(r.lo[1])-pos(r.lo[0])}%"></div>`:'';
+ return `<div class="crow${r.lethal?' lethal':''}" data-i="${i}"><div class="nm">${esc(r.nm)}</div><div class="track">${lo}${hi}</div></div>`;
+}).join('')+'<div class="headwrap"><div class="head" id="head" style="left:0%"></div></div>';
+$('#axlab').innerHTML=[0,2,4,6,8,10,16,24,32,40].map(w=>`<span style="left:${pos(w)}%">${w}</span>`).join('');
+
+const sizeTab=[[0,.1],[4,4],[6,10],[8,22],[10,35],[12,60],[16,120],[20,170],[24,220],[28,270],[32,300],[36,340],[40,360]];
+function crl(w){
+ for(let i=1;i<sizeTab.length;i++){
+  if(w<=sizeTab[i][0]){const[a,av]=sizeTab[i-1],[b,bv]=sizeTab[i];
+   const v=av+(bv-av)*((w-a)/(b-a)||0);
+   return v<10?v.toFixed(1)+' мм':(v<100?Math.round(v)+' мм':(v/10).toFixed(0)+' см');}}
+ return '36 см';
+}
+const todos=[
+ {to:2,warn:false,t:'Бөліну және имплантация кезеңі',p:'«Бәрі немесе ештеңе» қағидасы: зақым ауыр болса жүктілік үзіледі, жеңіл болса жасушалар орнын толтырады. Фолат қазір қанда болуы керек - ол жоспарлаудан 1-3 ай бұрын басталған болуы тиіс.'},
+ {to:4,warn:true,t:'Нерв түтігі жабылады - ең сыни терезе',p:'28-ші күні түтік жабылады. Фолат тапшылығы мен вальпроат әсері дәл қазір шешуші. Көп әйел жүктілігін осы кезде әлі білмейді.'},
+ {to:6,warn:true,t:'Жүрек және ОЖЖ қалыптасуының шыңы',p:'Изотретиноин, варфарин, метотрексат қатаң тыйым. Бақылаусыз диабет пен қызамық дәл осы аралықта ең ауыр әсер береді.'},
+ {to:8,warn:true,t:'Органогенез жалғасады: қол, аяқ, көз, құлақ',p:'Барлық қабылданатын дәріні қайта қарау керек. 8-ші аптаның соңында негізгі мүшелер қалыптасып болады.'},
+ {to:10,warn:false,t:'Эмбриондық кезең бітті, фетальды кезең басталды',p:'Жаңа құрылымдық ақау іс жүзінде қалыптаспайды. 10 аптадан кейін cfDNA талдауын алуға болады - ертерек алса фетальды фракция жетпейді.'},
+ {to:13,warn:false,t:'1-триместр скринингінің терезесі',p:'11-13(+6) апта: УДЗ-де мойын қыртысының қалыңдығы, мұрын сүйегі + PAPP-A және β-ХГЧ. Қажет болса хорион биопсиясы осы аралықта.'},
+ {to:17,warn:false,t:'Инвазивті диагностика терезесі',p:'Скрининг тәуекелді жоғары көрсетсе: амниоцентез 16-18 аптада. Диагноз тек кариотип нәтижесімен қойылады.'},
+ {to:21,warn:false,t:'2-триместр УДЗ-і: құрылымдық ақаулар',p:'18-21 апта - мүшелердің құрылысын толық қарайтын кез. Жүрек, бүйрек, қаңқа, ОЖЖ тексеріледі.'},
+ {to:27,warn:true,t:'Қызметтік зақым кезеңі',p:'Құрылым дайын, енді қызмет жетіледі. АӨФ ингибиторлары мен сартандар дәл осы кезде эмбрион бүйрегін зақымдайды - олигогидрамнион дамиды.'},
+ {to:36,warn:false,t:'Өсу мен жетілуді бақылау',p:'Өсудің тежелуін анықтау, плацента қызметін бағалау. ОЖЖ, көз және жыныс мүшелері әлі жетілуде - тератогендік қауіп сақталады.'},
+ {to:40,warn:false,t:'Туу және неонаталдық скринингке дайындық',p:'Туғаннан кейін 2-4 тәулікте қан тамшысы алынады: фенилкетонурия, гипотиреоз, галактоземия, муковисцидоз. Қоса есту скринингі мен пульсоксиметрия.'}
+];
+const stageFor=w=>w<2?1:w<3?2:w<4.2?3:w<6?4:w<9?5:6;
+const phaseFor=w=>w<3?'Пресомиттік кезең':w<9?'Эмбриондық кезең':'Фетальды кезең';
+let week=4;
+function renderWeek(){
+ const w=week;
+ $('#wkNum').textContent=w;
+ $('#head').style.left=pos(w)+'%';
+ $('#szVal').textContent=crl(w);
+ $('#phase').textContent=phaseFor(w);
+ const st=stageFor(w);
+ for(let i=1;i<=6;i++)document.getElementById('s'+i).classList.toggle('on',i===st);
+ const sc=0.42+clamp(w,0,40)/40*0.62;
+ document.getElementById('emb').setAttribute('transform',`translate(160 152) scale(${sc.toFixed(3)})`);
+ document.querySelectorAll('.crow').forEach(el=>{
+  const r=rows[+el.dataset.i];
+  const live=(w>=r.hi[0]&&w<=r.hi[1])||(r.lo&&w>=r.lo[0]&&w<=r.lo[1]);
+  el.classList.toggle('live',!!live);});
+ const td=todos.find(t=>w<=t.to)||todos[todos.length-1];
+ $('#todo').className='todo'+(td.warn?' warn':'');
+ $('#todo').innerHTML=`<p class="t">${esc(td.t)}</p><p>${esc(td.p)}</p>`;
+ try{drawTZone();}catch(e){}
+}
+$('#wk').addEventListener('input',e=>{week=+e.target.value;renderWeek();});
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>{
+ week=+b.dataset.go;$('#wk').value=week;renderWeek();}));
+let timer=null;
+$('#play').addEventListener('click',()=>{
+ if(timer){clearInterval(timer);timer=null;$('#play').textContent='▶ Автоматты түрде жүргізу';return;}
+ if(week>=40){week=0;$('#wk').value=0;renderWeek();}
+ $('#play').textContent='❙❙ Тоқтату';
+ timer=setInterval(()=>{
+  week=week+1;
+  if(week>40){clearInterval(timer);timer=null;week=40;$('#play').textContent='▶ Автоматты түрде жүргізу';}
+  $('#wk').value=week;renderWeek();},week<10?620:260);
+});
+renderWeek();
+
+/* ========== MODULE 2 ========== */
+let folate=1,tbT=0,tbTimer=null;
+const PL=document.getElementById('plate'),TL=document.getElementById('tipL'),
+      TR=document.getElementById('tipR'),GL=document.getElementById('gapLab'),
+      GA=document.getElementById('gapArrow');
+function plateD(t){
+ const lx=90+t*112, ly=190-t*122, cxo=60+t*32, cy=190+t*62;
+ return {d:`M${lx} ${ly} C${210-cxo} ${cy} ${210+cxo} ${cy} ${420-lx} ${ly}`,lx,ly};
+}
+function tbRender(){
+ const tMax=folate?1:0.62;
+ const t=Math.min(tbT,tMax);
+ const g=plateD(t);
+ PL.setAttribute('d',g.d);
+ TL.setAttribute('cx',g.lx);TL.setAttribute('cy',g.ly);
+ TR.setAttribute('cx',420-g.lx);TR.setAttribute('cy',g.ly);
+ const day=Math.round(17+tbT*11);
+ $('#tbDay').textContent=day+' күн';
+ $('#tbPhase').textContent=tbT<.15?'нерв пластинкасы':tbT<.45?'нерв жүлгесі':tbT<.85?'қатпарлар көтерілуде':(folate?'түтік жабылды':'жабылу тоқтап қалды');
+ const closed=folate&&tbT>.95, gap=!folate&&tbT>.9;
+ TL.setAttribute('fill',gap?'#ff9ab8':'#cfe0ff');
+ TR.setAttribute('fill',gap?'#ff9ab8':'#cfe0ff');
+ GL.setAttribute('opacity',gap?1:0);
+ GA.setAttribute('d',gap?`M${g.lx+14} ${g.ly-16} H${420-g.lx-14}`:'');
+ GA.setAttribute('opacity',gap?1:0);
+ const out=$('#tbOut');
+ if(closed){out.className='outcome ok show';out.textContent='Нерв түтігі толық жабылды - қалыпты даму';}
+ else if(gap){out.className='outcome bad show';out.textContent='Жабылмады → анэнцефалия (алдыңғы ұш) немесе spina bifida (артқы ұш)';}
+ else out.className='outcome';
+ $('#tbInfo').innerHTML=folate
+  ?`<h3>Фолат бар: жол жұмыс істеп тұр</h3>
+    <div class="mech"><b>Молекулалық деңгейде.</b> Фолаттан алынған бір көмірлік топ екі жерге кетеді: тимидилат синтазасы арқылы dTMP жасалады (ДНҚ репликациясының шикізаты) және SAM арқылы ДНҚ мен гистондар метилденеді (гендердің реттелуі).</div>
+    <p>Нерв түтігінің жиегіндегі жасушалар өте жылдам бөлінеді - оларға dTMP үздіксіз керек. Қатар PAX3, GRHL3 сияқты гендер дәл уақытында қосылуы керек - бұл метилденуге тәуелді.</p>
+    <p style="color:#cfd9f2"><b style="font-family:Rubik">Тактика:</b> 400 мкг/күн, жоспарлаудан 1-3 ай бұрын, 12 аптаға дейін. Анамнезінде ақау болса 4-5 мг, дәрігер тағайындауымен.</p>`
+  :`<h3>Фолат жоқ: екі жол бірден үзіледі</h3>
+    <div class="mech"><b>Молекулалық деңгейде.</b> dTMP жетпейді → жылдам бөлінетін жасушалар ДНҚ көшіре алмай тоқтайды немесе апоптозға кетеді. SAM азаяды → DNMT ферменттері ДНҚ-ны метилдей алмайды, дамуға жауапты гендер уақытында қосылмайды.</div>
+    <p>Қатпарлар көтеріле бастайды, бірақ жиектеріндегі жасушалар жетпей, бір-біріне жетпей тоқтайды. Саңылау қалады.</p>
+    <p style="color:#ffb3c9"><b style="font-family:Rubik">Нәтиже:</b> алдыңғы нейропор жабылмаса анэнцефалия, артқы нейропор жабылмаса spina bifida. Фолат қоспасы бұл тәуекелді шамамен 70%-ға азайтады - 100%-ға емес, себебі ақаулардың бір бөлігі фолатқа байланысты емес.</p>`;
+}
+function tbPlay(){
+ if(tbTimer){clearInterval(tbTimer);tbTimer=null;$('#tbPlay').textContent='▶ Анимацияны жүргізу';return;}
+ if(tbT>=1)tbT=0;
+ $('#tbPlay').textContent='❙❙ Тоқтату';
+ tbTimer=setInterval(()=>{
+  tbT=Math.min(1,tbT+0.02);tbRender();
+  if(tbT>=1){clearInterval(tbTimer);tbTimer=null;$('#tbPlay').textContent='▶ Анимацияны жүргізу';}},40);
+}
+$('#tbPlay').addEventListener('click',tbPlay);
+$('#tbReset').addEventListener('click',()=>{
+ if(tbTimer){clearInterval(tbTimer);tbTimer=null;$('#tbPlay').textContent='▶ Анимацияны жүргізу';}
+ tbT=0;tbRender();});
+$('#folSw').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ [...e.currentTarget.querySelectorAll('button')].forEach(x=>x.setAttribute('aria-pressed',x===b));
+ folate=+b.dataset.v;tbRender();});
+tbRender();
+
+/* ========== MODULE 3 ========== */
+const items=[
+ {nm:'Вальпроат',sm:'эпилепсияға қарсы дәрі',z:1,ic:'💊',
+  why:'HDAC ферментін тежеп, гистондардың ацетилденуін өзгертеді - дамуға жауапты гендер қате қосылады. Қатар фолат антагонизмі бар.',
+  win:'17-30 күн',res:'Нерв түтігі ақауы 1-2% (халықта 0,1%), бет-жақ ақаулары, танымдық кешеуілдеу.',
+  tac:'Жоспарлаудан бұрын невропатологпен леветирацетам немесе ламотриджинге көшуді шешу, фолат 5 мг. Өз бетінше тоқтатуға болмайды - ұстама да қауіпті.'},
+ {nm:'Изотретиноин',sm:'ауыр безеуге арналған ем',z:1,ic:'💊',
+  why:'RAR / RXR ретиноид рецепторларын шамадан тыс белсендіреді - нерв айдаршығы жасушаларының миграциясы және HOX гендерінің позициялық коды бұзылады.',
+  win:'2-5 апта',res:'Краниофациалды, жүрек, тимус және ОЖЖ ақаулары - әсер еткен жүктіліктің шамамен 25%-ында.',
+  tac:'Емге дейін екі теріс жүктілік тесті, ем кезінде және емнен кейін 1 ай сенімді контрацепция. Жартылай шығарылу кезеңі қысқа - 1 айдан соң қауіп жоқ.'},
+ {nm:'Алкоголь',sm:'этанол, қандай мөлшерде болсын',z:1,ic:'🍷',
+  why:'Нерв айдаршығы жасушаларының апоптозы, L1-CAM адгезия молекуласының тежелуі, ретиной қышқылының синтезіне бәсекелестік, оксидативті стресс.',
+  win:'Бүкіл жүктілік',res:'Фетальды алкоголь спектрі: микроцефалия, тән бет белгілері, танымдық бұзылыс.',
+  tac:'Толық тыйым - қауіпсіз доза белгіленбеген. Кеңес беруде айыптау емес, қолдау тілі керек: әйел шынын айтпаса бақылау да жоғалады.'},
+ {nm:'Варфарин',sm:'антикоагулянт',z:1,ic:'💉',
+  why:'VKORC1 ферментін тежеп, K витаминіне тәуелді γ-карбоксилденуді тоқтатады - остеокальцин мен матрикс ақуыздары белсенді емес күйде қалады.',
+  win:'6-12 апта',res:'Варфариндік эмбриопатия: мұрын гипоплазиясы, нүктелі хондродисплазия.',
+  tac:'1-триместрде төмен молекулалы гепаринге көшу - молекуласы үлкен, плацентадан өтпейді. Механикалық қақпақшада шешім кардиологпен бірге.'},
+ {nm:'Метотрексат',sm:'цитостатик, ревматологияда да',z:1,ic:'💊',
+  why:'DHFR (дигидрофолат редуктаза) ферментін бәсекелестікпен тежейді - ТГФ түзілмейді, бір көмірлік топтар мен dTMP жоқ, ДНҚ репликациясы тоқтайды.',
+  win:'6-8 апта',res:'Аминоптерин тәрізді синдром: бас сүйек және аяқ-қол ақаулары, өсудің тежелуі, түсік.',
+  tac:'Екі серіктеске де жоспарлаудан 3 ай бұрын тоқтату. Ревматологиялық емді гидроксихлорохин немесе сульфасалазинге ауыстыру.'},
+ {nm:'Ыстық ванна, сауна',sm:'гипертермия',z:2,ic:'🛁',
+  why:'Дене температурасының 38,5-39 °С-тан асуы жасуша ақуыздарының қатпарлануын бұзады және жылдам бөлінетін жасушаларға зиян келтіреді.',
+  win:'1-триместр, әсіресе нерв түтігі жабылатын кез',res:'Зерттеулерде нерв түтігі ақауының тәуекелінің шамалы артуымен байланыстырылады.',
+  tac:'1-триместрде ұзақ ыстық ванна мен саунадан тартыну. Жылы душ қауіпсіз. Ыстықтаған кезде температураны түсіру - парацетамолмен.'},
+ {nm:'Ибупрофен',sm:'ҚСҚҚ, ауырсынуға',z:2,ic:'💊',
+  why:'Циклооксигеназаны тежеп, простагландин синтезін азайтады. Простагландиндер артериялық өзектің ашық тұруын қамтамасыз етеді.',
+  win:'3-триместр - негізгі қауіп; 20 аптадан кейін бүйрекке де',res:'Артериялық өзектің мерзімінен бұрын жабылуы, олигогидрамнион.',
+  tac:'3-триместрде қолданбау. 1-2 триместрде қажет болса қысқа курс, дәрігер шешімімен. Жүктілікте бірінші таңдау - парацетамол.'},
+ {nm:'Кофеин',sm:'кофе, шай, энергетик',z:2,ic:'☕',
+  why:'Плацентадан еркін өтеді, эмбрионда метаболизмі іс жүзінде жоқ. Жоғары дозада плацента қан айналымына әсер етеді.',
+  win:'Бүкіл жүктілік, дозаға тәуелді',res:'Құрылымдық ақау тудырмайды. Жоғары дозада түсік және төмен туу салмағымен байланыс көрсетілген.',
+  tac:'Тәулігіне 200 мг дейін (шамамен 2 кесе кофе) қолайлы деп саналады. Энергетик ішімдіктерден бас тарту.'},
+ {nm:'Парацетамол',sm:'ауырсынуға, ыстықты түсіруге',z:3,ic:'💊',
+  why:'Простагландин синтезіне перифериялық әсері шамалы, негізінен орталық әсер етеді - артериялық өзекке ибупрофен сияқты әсер бермейді.',
+  win:'-',res:'Құрылымдық ақау тудыратыны дәлелденбеген. Жүктілікте ең көп зерттелген анальгетик.',
+  tac:'Жүктіліктегі бірінші таңдау: ең аз тиімді доза, қажет болған мерзімде. Ыстықтың өзі тератогенді болғандықтан, оны түсіру - пайдалы шара.'},
+ {nm:'Фолий қышқылы',sm:'В9 дәрумені',z:3,ic:'🧬',
+  why:'Бір көмірлік топтардың тасымалдаушысы: dTMP синтезі және SAM арқылы ДНҚ метилденуі. Нерв түтігінің жабылуына тікелей қажет.',
+  win:'-',res:'Ақау тудырмайды - керісінше, нерв түтігі ақауының тәуекелін шамамен 70%-ға азайтады.',
+  tac:'400 мкг/күн, жоспарлаудан 1-3 ай бұрын, 12 аптаға дейін. Тағайындар алдында B12 деңгейін тексеру керек - фолат В12 тапшылығын бүркемелейді.'}
+];
+const zname={1:'Қауіпті',2:'Шартты',3:'Қауіпсіз'};
+let gi=0,gright=0,gdone=[];
+function gRender(){
+ const it=items[gi];
+ if(!it){
+  $('#deck').innerHTML=`<div class="gcard"><div class="ic">🏁</div><p class="nm">Ойын бітті</p>
+   <p class="sm">Дұрыс жауап: ${gright} / ${items.length}. Карточкаларды қайта қарап шығуға болады.</p>
+   <div class="pbtn" style="margin-top:14px"><button class="go" id="again">Қайтадан бастау</button></div></div>`;
+  $('#again').addEventListener('click',()=>{gi=0;gright=0;gdone=[];gRender();gTally();
+   $('#fb').innerHTML='<p class="idle">Карточканы сұрыптағаннан кейін түсіндірме осы жерде шығады.</p>';});
+  document.querySelectorAll('#zones button').forEach(b=>b.disabled=true);
+  return;
+ }
+ document.querySelectorAll('#zones button').forEach(b=>b.disabled=false);
+ $('#deck').innerHTML=`<div class="gcard" id="gc"><div class="ic" style="font-size:26px">${it.ic}</div>
+  <p class="nm">${esc(it.nm)}</p><p class="sm">${esc(it.sm)}</p></div>`;
+ $('#gScore').textContent=`${gi} / ${items.length}`;
+ $('#gBar').style.width=(gi/items.length*100)+'%';
+}
+function gTally(){
+ $('#tally').innerHTML=gdone.map(d=>`<span class="chip ${d.ok?'ok':'no'}">${esc(d.nm)}</span>`).join('');
+}
+$('#zones').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ const it=items[gi];if(!it)return;
+ const pick=+b.dataset.z, ok=pick===it.z;
+ if(ok)gright++;
+ gdone.push({nm:it.nm,ok});
+ $('#fb').innerHTML=
+  `<p class="tag ${ok?'ok':'no'}">${ok?'Дұрыс':'Дұрыс емес'}</p>
+   <p class="ans">${esc(it.nm)} → ${esc(zname[it.z])}${ok?'':` <span style="font-weight:400;color:var(--dim)">(сіз: ${esc(zname[pick])})</span>`}</p>
+   <p><b style="font-family:Rubik;color:var(--ink)">Механизм.</b> ${esc(it.why)}</p>
+   ${it.win!=='-'?`<p><b style="font-family:Rubik;color:var(--ink)">Қауіпті мерзім.</b> ${esc(it.win)}</p>`:''}
+   <p><b style="font-family:Rubik;color:var(--ink)">Салдары.</b> ${esc(it.res)}</p>
+   <p style="color:var(--ink)"><b style="font-family:Rubik">Тактика.</b> ${esc(it.tac)}</p>`;
+ const gc=document.getElementById('gc');
+ if(gc)gc.classList.add('fly');
+ gi++;gTally();
+ setTimeout(gRender,330);
+});
+gRender();gTally();
+
+/* ========== teratogen window overlay (module 1) ========== */
+const tagents=[
+ {nm:'Тератоген жоқ',w:null},
+ {nm:'Вальпроат',w:[3,4.3],wl:'17-30 күн',res:'Нерв түтігі ақауы, бет-жақ ақаулары. Нысана: HDAC + фолат антагонизмі.'},
+ {nm:'Изотретиноин',w:[2,5],wl:'2-5 апта',res:'Краниофациалды, жүрек, ОЖЖ ақаулары. Нысана: RAR / RXR рецепторлары.'},
+ {nm:'Талидомид',w:[3,5.2],wl:'20-36 күн',res:'Фокомелия - аяқ-қол бүршіктерінің дамуы тоқтайды. Нысана: церебралон (CRBN).'},
+ {nm:'Метотрексат',w:[6,8],wl:'6-8 апта',res:'Бас сүйек және аяқ-қол ақаулары. Нысана: DHFR ферменті.'},
+ {nm:'Варфарин',w:[6,12],wl:'6-12 апта',res:'Мұрын гипоплазиясы, нүктелі хондродисплазия. Нысана: VKORC1.'},
+ {nm:'Гипергликемия',w:[3,8],wl:'3-8 апта',res:'Нерв түтігі, жүрек, қаңқа ақаулары. Нысана: оксидативті стресс, PAX3 басылуы.'},
+ {nm:'АӨФ ингибиторлары',w:[14,40],wl:'14 аптадан кейін',res:'Олигогидрамнион, бүйрек түтікшелерінің дисгенезиясы. Құрылым емес, қызмет зақымдалады.'},
+ {nm:'Алкоголь',w:[0,40],wl:'бүкіл жүктілік бойы',res:'Фетальды алкоголь спектрі. Қауіпсіз доза мен қауіпсіз мерзім жоқ.'}
+];
+let tsel=0;
+$('#tsel').innerHTML=tagents.map((t,i)=>
+ `<button data-i="${i}" aria-pressed="${i===0}">${esc(t.nm)}</button>`).join('');
+document.querySelector('.headwrap').insertAdjacentHTML('afterbegin','<div class="tz" id="tz"></div>');
+$('#tsel').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ [...e.currentTarget.querySelectorAll('button')].forEach(x=>x.setAttribute('aria-pressed',x===b));
+ tsel=+b.dataset.i;drawTZone();});
+function drawTZone(){
+ const t=tagents[tsel],z=$('#tz'),v=$('#tverd');
+ if(!t||!t.w){z.classList.remove('on');if(v)v.remove();return;}
+ z.classList.add('on');
+ z.style.left=pos(t.w[0])+'%';
+ z.style.width=(pos(t.w[1])-pos(t.w[0]))+'%';
+ const hit=week>=t.w[0]&&week<=t.w[1];
+ const organs=rows.filter(r=>!r.lethal&&week>=r.hi[0]&&week<=r.hi[1]).map(r=>r.nm);
+ const html=`<p class="tverd${hit?' hit':''}" id="tverd"><b>${esc(t.nm)} · қауіпті терезе: ${esc(t.wl)}.</b><br>
+  ${hit
+   ?`${week}-ші апта терезенің ішінде. ${esc(t.res)}${organs.length?` Қазір қалыптасып жатқан құрылымдар: ${esc(organs.join(', '))}.`:''}`
+   :`${week}-ші апта терезеден тыс - бұл агент қазір құрылымдық ақау тудырмайды. Терезені көру үшін слайдерді ${Math.ceil(t.w[0])}-${Math.floor(t.w[1])} аптаға жылжытыңыз.`}</p>`;
+ const ex=document.getElementById('tverd');
+ if(ex)ex.outerHTML=html;else $('#todo').insertAdjacentHTML('afterend',html);
+}
+drawTZone();
+
+/* ========== MODULE 3 : methylation ========== */
+const SITES=[100,152,204,256,308,360];
+let mFol=1,mDone=0,mSam=100,mTimer=null,mPhase='idle',mSamPos={x:78,y:56};
+document.getElementById('mRungs').innerHTML=
+ Array.from({length:18},(_,i)=>`<path d="M${68+i*19} 212 V252"/>`).join('');
+function mPool(){
+ const n=Math.round(mSam/100*9);
+ document.getElementById('mPoolDots').innerHTML=
+  Array.from({length:n},(_,i)=>`<circle class="mpd" cx="${34+(i%5)*22}" cy="${i<5?58:74}" r="5"/>`).join('');
+}
+function mSites(){
+ document.getElementById('mSites').innerHTML=SITES.map((x,i)=>{
+  const me=i<mDone;
+  return `<circle class="mcpg${me?' me':''}" cx="${x}" cy="212" r="8"/>`+
+   (me?`<circle class="mmeth" cx="${x}" cy="190" r="6"/><text x="${x}" y="178" text-anchor="middle" class="mlab-d" font-size="9.5">CH₃</text>`:'');
+ }).join('');
+}
+function mRender(){
+ mPool();mSites();
+ $('#mSamVal').textContent=Math.round(mSam)+'%';
+ $('#mSamBar').style.width=mSam+'%';
+ $('#mSamBar').className=mSam<35?'bad':'';
+ $('#mCpgVal').textContent=mDone+' / 6';
+ $('#mCpgBar').style.width=(mDone/6*100)+'%';
+ $('#mCpgBar').className=mDone>=5?'good':(mDone<=3&&mPhase==='stuck'?'bad':'');
+ const g=$('#mGene');
+ if(mDone>=5){g.className='gstate ok';
+  g.innerHTML='<b>Ген дұрыс реттелген.</b> CpG аралдары метилденді, дамуға жауапты гендер дәл уақытында қосылып, өшеді. Нерв түтігінің жабылуына қажет реттеу қамтылған.';}
+ else if(mPhase==='stuck'){g.className='gstate bad';
+  g.innerHTML='<b>Гипометилдену.</b> SAM бітті, DNMT жұмысын жалғастыра алмады. Метил таңбасы жоқ гендер қате уақытта қосылып қалады - эмбрионда бұл нерв түтігінің жабылуын бұзады.';}
+ else {g.className='gstate';
+  g.innerHTML='Метилдеу жүруде. DNMT ферменті келесі CpG аралына жетіп, SAM-нан алған метил тобын жапсырады.';}
+ $('#mInfo').innerHTML=mFol
+  ?`<h3>Фолат бар: метил ағыны үздіксіз</h3>
+    <p style="font-size:14.5px;color:var(--dim);margin:0 0 10px">5-метил-ТГФ метионин синтазасына (B12 кофактор) метил береді → метионин → SAM. Бір SAM молекуласы бір метил тобын беріп, SAH-қа айналады, содан кейін циклге қайта қосылады.</p>
+    <p style="font-size:14.5px;margin:0"><b style="font-family:Rubik">Маңызы:</b> метилдену - гендерді өшіру тілі. Эмбрионда бір ген бір апта қосылып, келесі аптада өшуі керек. Метил таңбасы болмаса бұл кесте бұзылады.</p>`
+  :`<h3>Фолат жоқ: SAM қоры бітеді</h3>
+    <p style="font-size:14.5px;color:var(--dim);margin:0 0 10px">Фолат жетпесе 5-метил-ТГФ түзілмейді, метионин қалпына келмейді, SAM азаяды. Қатар гомоцистеин жиналады және SAH көбейіп, DNMT ферментін тежейді.</p>
+    <p style="font-size:14.5px;margin:0"><b style="font-family:Rubik">Нәтиже:</b> бірнеше CpG метилденеді де, қор бітеді. Қалған аралдар таңбасыз қалады - гипометилдену. Бұл фолат тапшылығының екінші жолы (біріншісі - dTMP жетпей, ДНҚ көшірілмеуі).</p>`;
+}
+function mStep(){
+ const tgt=SITES[mDone];
+ if(mDone>=6){mStop();return;}
+ if(mSam<12){mPhase='stuck';mStop();document.getElementById('mSam').setAttribute('opacity',0);mRender();return;}
+ const d=document.getElementById('mDnmt'),sm=document.getElementById('mSam');
+ if(mPhase==='toSite'){
+  const cur=+d.dataset.x||96;
+  const nx=cur+(tgt-cur)*0.22;
+  d.dataset.x=nx;d.setAttribute('transform',`translate(${nx.toFixed(1)} 150)`);
+  if(Math.abs(tgt-nx)<2){d.dataset.x=tgt;d.setAttribute('transform',`translate(${tgt} 150)`);
+   mPhase='sam';mSamPos={x:78,y:56};sm.setAttribute('opacity',1);}
+ } else if(mPhase==='sam'){
+  const gx=tgt,gy=136;
+  mSamPos.x+=(gx-mSamPos.x)*0.18;mSamPos.y+=(gy-mSamPos.y)*0.18;
+  sm.setAttribute('cx',mSamPos.x.toFixed(1));sm.setAttribute('cy',mSamPos.y.toFixed(1));
+  if(Math.abs(gx-mSamPos.x)<3&&Math.abs(gy-mSamPos.y)<3){
+   sm.setAttribute('opacity',0);mDone++;mSam=Math.max(0,mSam-(mFol?9:30));
+   mPhase='toSite';mRender();}
+ }
+}
+function mStop(){if(mTimer){clearInterval(mTimer);mTimer=null;}$('#mPlay').textContent='▶ Метилдеуді жүргізу';}
+$('#mPlay').addEventListener('click',()=>{
+ if(mTimer){mStop();return;}
+ if(mDone>=6||mPhase==='stuck'){mDone=0;mSam=100;mPhase='idle';
+  document.getElementById('mDnmt').dataset.x=96;
+  document.getElementById('mDnmt').setAttribute('transform','translate(96 150)');}
+ mPhase='toSite';$('#mPlay').textContent='❙❙ Тоқтату';
+ mTimer=setInterval(mStep,34);mRender();});
+$('#mReset').addEventListener('click',()=>{mStop();mDone=0;mSam=100;mPhase='idle';
+ document.getElementById('mDnmt').dataset.x=96;
+ document.getElementById('mDnmt').setAttribute('transform','translate(96 150)');
+ document.getElementById('mSam').setAttribute('opacity',0);mRender();});
+$('#mFol').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ [...e.currentTarget.querySelectorAll('button')].forEach(x=>x.setAttribute('aria-pressed',x===b));
+ mFol=+b.dataset.v;mStop();mDone=0;mSam=100;mPhase='idle';
+ document.getElementById('mDnmt').dataset.x=96;
+ document.getElementById('mDnmt').setAttribute('transform','translate(96 150)');
+ document.getElementById('mSam').setAttribute('opacity',0);mRender();});
+mRender();
+
+/* ========== MODULE 4 : cfDNA read counter ========== */
+const P_EXP=0.0130, N_MAX=5e6;
+let cKt=0,cFf=12,cN=0,cTimer=null,cNoise=0.42,cReadsDrawn=0;
+const fmt=n=>Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+function cCalc(){
+ const ff=cFf/100;
+ const pTrue=cKt?P_EXP*(1+ff/2):P_EXP;
+ const se=Math.sqrt(P_EXP*(1-P_EXP)/Math.max(cN,1));
+ const pObs=pTrue+cNoise*se;
+ const z=(pObs-P_EXP)/se;
+ return {pObs,z,se,ff};
+}
+function cRender(){
+ const c=cCalc();
+ $('#cN').textContent=fmt(cN);
+ $('#cNBar').style.width=(cN/N_MAX*100)+'%';
+ $('#cP').textContent=cN<1000?'—':(c.pObs*100).toFixed(3).replace('.',',')+'%';
+ const zShow=cN<1000?0:c.z;
+ document.getElementById('c21N').textContent=fmt(cN*c.pObs);
+ document.getElementById('cOtherN').textContent=fmt(cN*(1-c.pObs));
+ const zw=Math.min(100,Math.max(0,zShow/10*100));
+ const zb=$('#cZBar');zb.style.width=zw+'%';zb.className=zShow>3?'bad':'';
+ const v=$('#cVerd');
+ if(c.ff<0.04){v.className='gstate bad';v.innerHTML='<b>Фетальды фракция тым төмен.</b> Зертхана «no call» береді.';return;}
+ if(cN<1000){v.className='gstate';v.innerHTML='Секвенирлеу басталмады. «Жүргізу» батырмасын басыңыз.';return;}
+ if(zShow>3){v.className='gstate bad';
+  v.innerHTML=`<b>z = ${zShow.toFixed(1)} - шекті мәннен жоғары.</b> 21-хромосомадан шыққан үзіктердің үлесі күтілгеннен асып тұр. Бұл <b>жоғары тәуекел</b> деген сөз, диагноз емес: кариотип хорион биопсиясы немесе амниоцентезбен расталады.`;}
+ else if(cKt){v.className='gstate';
+  v.innerHTML=`<b>z = ${zShow.toFixed(1)} - әлі шектен төмен.</b> Трисомия бар, бірақ оқу саны жетпей тұр. Айырмашылық ${((c.ff/2)*100).toFixed(1)}% шамасында ғана - оны шудан ажырату үшін көбірек оқу керек. Жалғастырыңыз.`;}
+ else {v.className='gstate ok';
+  v.innerHTML=`<b>z = ${zShow.toFixed(1)} - қалыпты шекте.</b> Үлес күтілген мәнмен сәйкес. Төмен тәуекел. Бірақ cfDNA құрылымдық ақауларды көрмейді - 18-21 апта УДЗ-і өз күшінде қалады.`;}
+}
+function cDrop(){
+ const g=document.getElementById('cReads');
+ if(cReadsDrawn>90){g.innerHTML='';cReadsDrawn=0;}
+ const hi=Math.random()<0.13;
+ const x=hi?300+Math.random()*100:36+Math.random()*236;
+ g.insertAdjacentHTML('beforeend',
+  `<circle class="cread${hi?' hi':''}" cx="${x.toFixed(0)}" cy="${(10+Math.random()*180).toFixed(0)}" r="${hi?3.2:2.4}"/>`);
+ cReadsDrawn++;
+}
+function cStop(){if(cTimer){clearInterval(cTimer);cTimer=null;}$('#cPlay').textContent='▶ Секвенирлеуді жүргізу';}
+$('#cPlay').addEventListener('click',()=>{
+ if(cTimer){cStop();return;}
+ if(cN>=N_MAX){cN=0;document.getElementById('cReads').innerHTML='';cReadsDrawn=0;}
+ $('#cPlay').textContent='❙❙ Тоқтату';
+ cTimer=setInterval(()=>{
+  cN=Math.min(N_MAX,cN+N_MAX/90);
+  for(let i=0;i<3;i++)cDrop();
+  cRender();
+  if(cN>=N_MAX)cStop();},50);});
+$('#cReset').addEventListener('click',()=>{cStop();cN=0;
+ document.getElementById('cReads').innerHTML='';cReadsDrawn=0;cRender();});
+$('#cKt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ [...e.currentTarget.querySelectorAll('button')].forEach(x=>x.setAttribute('aria-pressed',x===b));
+ cKt=+b.dataset.v;cStop();cN=0;document.getElementById('cReads').innerHTML='';cReadsDrawn=0;cRender();});
+$('#cFf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ [...e.currentTarget.querySelectorAll('button')].forEach(x=>x.setAttribute('aria-pressed',x===b));
+ cFf=+b.dataset.v;cStop();cN=0;document.getElementById('cReads').innerHTML='';cReadsDrawn=0;cRender();});
+$('#cInfo').innerHTML=`<h3>Неліктен миллиондаған оқу керек</h3>
+ <p style="font-size:14.5px;color:var(--dim);margin:0 0 10px">21-хромосома бүкіл геномның шамамен 1,3%-ын құрайды. Трисомияда артық хромосома <b>фетальды фракцияның жартысына</b> сәйкес сигнал береді: фракция 12% болса, 21-хромосома үлесі 1,30%-дан 1,38%-ға көтеріледі. Бұл 0,08% айырмашылық.</p>
+ <p style="font-size:14.5px;margin:0 0 10px">Санақ шуы оқу санының түбірімен кемиді. Сондықтан z-балл оқу саны өскен сайын өседі - айырмашылық өзгермейді, тек шу азаяды.</p>
+ <p style="font-size:14.5px;margin:0"><b style="font-family:Rubik">Практикалық салдары:</b> фракция төмен болса (ерте мерзім, семіздік) айырмашылық кішірейеді және әдіс жұмыс істеу үшін көбірек оқу қажет. Фракция 4%-дан төмен болса нәтиже мүлде берілмейді - бұл ақау белгісі емес, техникалық шек.</p>`;
+cRender();
+
+}
+</script>
+</body>
+</html>
